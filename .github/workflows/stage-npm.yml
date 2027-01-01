@@ -1,0 +1,52 @@
+name: Stage Format Template 1.0.1 for npm approval
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: format-template-npm-1-0-1
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    if: github.repository_id == '1050323482' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Install the staging CLI
+        run: npm install --global npm@11.21.3 --ignore-scripts --no-audit --no-fund
+
+      - name: Download the published GitHub asset and verify its original digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v1.0.1 --repo "$GITHUB_REPOSITORY" --pattern '*.tgz'
+          set -- ./*.tgz
+          test "$#" -eq 1
+          printf '%s  %s\n' 'f9530ac9220258cf55232d5d41da4846479afd213cfb4cbc6b1d6831253edbe1' "$1" | sha256sum --strict -c -
+          tar -xOzf "$1" package/package.json | node -e '
+            const p = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            if (p.name !== "@mixtrio/n8n-nodes-format-template" || p.version !== "1.0.1" ||
+                p.repository.url !== "https://github.com/" + process.env.GITHUB_REPOSITORY + ".git") {
+              throw new Error("Unexpected release metadata");
+            }'
+
+      - name: Stage the verified archive for human approval
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$NODE_AUTH_TOKEN" || { echo "::error::Missing npm staging credential"; exit 1; }
+          npm stage publish ./*.tgz --ignore-scripts --access public --tag latest --provenance
+          echo 'Review Format Template 1.0.1 in npm Staged Packages. This release requires node typeVersion 6.' >> "$GITHUB_STEP_SUMMARY"
