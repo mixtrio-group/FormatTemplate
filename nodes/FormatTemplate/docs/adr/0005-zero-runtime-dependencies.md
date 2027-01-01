@@ -5,7 +5,7 @@
 
 ## Context
 
-[`libphonenumber-js`](https://www.npmjs.com/package/libphonenumber-js) would read phone
+[`libphonenumber-js`](https://github.com/catamphetamine/libphonenumber-js) would read phone
 numbers better than a home-made table. But:
 
 - n8n community nodes run inside the n8n process: a package that is not bundled must be

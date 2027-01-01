@@ -8,31 +8,14 @@
  * Rewrites in place the value of fields designated by their path, according
  * to one transformation type per row.
  *
- * The node carries **two typeVersions**:
- *
- * - **5**, historical, served by `v5/executeLegacy.ts` and frozen by
- *   characterization tests. A workflow saved in 5 is **never** migrated on
- *   load (ADR-0004);
- * - **6**, served by `executeV6.ts`: per-item decision, explicit policies,
- *   `_format` trace, `pairedItem`.
- *
- * Routing is done on `this.getNode().typeVersion`.
+ * This package supports typeVersion 6 only. Saved workflows are never upgraded
+ * implicitly. See docs/MIGRATION-V5-V6.md before upgrading an older workflow.
  *
  * This file only **assembles** the description (ADR-0010): `fieldPath` and
  * `type`, then the parameters of each transformation
  * (`transforms/<type>/properties.ts`), then the node-level policies
  * (`engine/policies.ts`).
  *
- * @changelog
- * - 6.1: layered into `kernel/`, `engine/`, `transforms/` and `v5/`;
- *   interface and `FT_*` messages in English (ADR-0010, ADR-0012). Same
- *   behaviour, same parameters.
- * - 6: a faulty item no longer fails the batch, the mask no longer makes up
- *   numbers, `country` exposes a single policy, a missing field and an invalid
- *   path are told apart.
- * - 5: the execution loop moved out of the class; the former "auto-discovery"
- *   registry, which promised a dynamic discovery the code never did, was
- *   removed. No behaviour change.
  */
 
 import type {
@@ -43,10 +26,11 @@ import type {
 	INodeTypeDescription,
 } from 'n8n-workflow';
 
+import { NodeOperationError } from 'n8n-workflow';
+
 import { POLICY_PROPERTIES } from './engine/policies';
 import { executeV6 } from './executeV6';
 import { TRANSFORM_MODULES, transformRowProperties } from './transforms';
-import { executeLegacy } from './v5/executeLegacy';
 
 /** Rows of `fieldsToFormat.field` — the path, the type, then the parameters of each type. */
 const fieldProperties: INodeProperties[] = [
@@ -90,7 +74,7 @@ export class FormatTemplate implements INodeType {
 		name: 'formatTemplate',
 		icon: { light: 'file:FormatTemplate.svg', dark: 'file:FormatTemplate.dark.svg' },
 		group: ['transform'],
-		version: [5, 6],
+		version: [6],
 		defaultVersion: 6,
 		description: 'Overwrite properties with formatted values',
 		usableAsTool: true,
@@ -127,9 +111,13 @@ export class FormatTemplate implements INodeType {
 	 * @returns Output items, per output
 	 */
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
-		// A saved workflow is never migrated on load (ADR-0004): the stored
-		// typeVersion chooses the implementation, not the other way round.
-		const typeVersion = this.getNode().typeVersion ?? 5;
-		return typeVersion >= 6 ? executeV6.call(this) : executeLegacy.call(this);
+		const node = this.getNode();
+		if (node.typeVersion !== 6) {
+			throw new NodeOperationError(
+				node,
+				'Format Template requires typeVersion 6. Migrate the workflow before running it.',
+			);
+		}
+		return executeV6.call(this);
 	}
 }

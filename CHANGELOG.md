@@ -1,11 +1,16 @@
 # Changelog
 
-All notable changes to this package are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package adheres to
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [1.0.1] — 2027-01-01
 
-The node's own **typeVersions** (5 and 6) are not package versions: a saved workflow keeps
-the typeVersion it was created with, whatever the package version.
+**Breaking change.** This release supports only Format Template typeVersion 6.
+Workflows saved with typeVersion 5 must be migrated before upgrading. Keep the previous
+installation and back up your workflows until you have tested the migration.
+See the [migration guide](https://github.com/mixtrio-group/FormatTemplate/blob/v1.0.1/nodes/FormatTemplate/docs/MIGRATION-V5-V6.md).
+
+- Download the tested package, examples, changelog and SHA-256 checksums from GitHub Releases.
+- Explore the node through n8n screenshots and a diagram of the execution path.
+- Try the new offline workflow for names, phone numbers and country codes.
+- Omit source maps from the package. The v6 transformation rules are unchanged.
 
 ## [1.0.0] — 2026-10-26
 
@@ -46,7 +51,7 @@ typeVersion 5 keeps the behaviour of 0.1.x, except that country names now resolv
   parameter matrix, diagnostics catalogue, migration guide, architecture and decision records.
 - Tests: unit, engine, architecture rules, documentation guards, and a recorded corpus of 55
   addresses replayed offline.
-- Continuous integration (lint, tests, build) and npm publication with provenance.
+- Continuous integration (lint, tests, build).
 
 ### Changed
 

@@ -1,15 +1,22 @@
 # Format Template — node communautaire n8n
 
-[![npm](https://img.shields.io/npm/v/@mixtrio/n8n-nodes-format-template)](https://www.npmjs.com/package/@mixtrio/n8n-nodes-format-template)
-[![CI](https://github.com/rldet9/FormatTemplate/actions/workflows/ci.yml/badge.svg)](https://github.com/rldet9/FormatTemplate/actions/workflows/ci.yml)
+[![GitHub Releases](https://img.shields.io/badge/download-GitHub%20Releases-1967ce)](https://github.com/mixtrio-group/FormatTemplate/releases)
+[![CI](https://github.com/mixtrio-group/FormatTemplate/actions/workflows/ci.yml/badge.svg)](https://github.com/mixtrio-group/FormatTemplate/actions/workflows/ci.yml)
 [![Licence : MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 
-Normalise en place les champs des items n8n — numéros de téléphone, casse de texte, codes pays
-ISO, et **adresses postales françaises vérifiées dans la Base Adresse Nationale** puis écrites
-selon la norme postale.
+Uniformisez les noms, téléphones et codes pays dans un seul node n8n. Pour les adresses
+françaises, vous pouvez aussi vérifier les données dans la Base Adresse Nationale.
 
-> English version: [README.md](README.md). L'interface du node, ses messages et ses codes
-> `FT_*` sont en anglais.
+[Télécharger la version 1.0.1](https://github.com/mixtrio-group/FormatTemplate/releases/tag/v1.0.1) · [Installation](#installation-sur-n8n-auto-hébergé) · [Architecture interne](#architecture-interne) · [English](README.md)
+
+> [!WARNING]
+> **Rupture de compatibilité dans la 1.0.1.** Seule la `typeVersion: 6` est prise en charge.
+> Si un workflow contient un node en v5, conservez votre installation précédente et
+> [migrez une copie du workflow](nodes/FormatTemplate/docs/MIGRATION-V5-V6.md) avant la mise à jour.
+
+![Canevas n8n après le traitement de quatre contacts par Format Template](docs/images/contacts.png)
+
+*Dans cet [exemple hors ligne](examples/offline.json), les quatre contacts conservent leur ordre. Chaque contact reçoit un compte rendu par champ.*
 
 | Transformation | Entrée | Sortie |
 |---|---|---|
@@ -34,54 +41,62 @@ selon la norme postale.
 - **Aucune dépendance à l'exécution.** Téléphone, casse et pays fonctionnent entièrement hors
   ligne. Seule l'adresse postale appelle un service : le service de géocodage gratuit de l'État.
 
-## Installation
+## Installation sur n8n auto-hébergé
 
-Dans n8n : **Settings → Community Nodes → Install**, puis saisir
-`@mixtrio/n8n-nodes-format-template`. Voir le guide de n8n sur
-[l'installation des nodes communautaires](https://docs.n8n.io/integrations/community-nodes/installation/).
+À partir de la version 1.0.1, téléchargez les **quatre fichiers** d’une même
+[release GitHub](https://github.com/mixtrio-group/FormatTemplate/releases) dans un dossier vide.
+Prenez le paquet compilé `.tgz`, `examples.zip`, `CHANGELOG.md` et `SHA256SUMS`. Ignorez les deux archives du code source.
 
-Vous venez de `@rderet/n8n-nodes-format-template` (0.1.x, déprécié) ? n8n nomme un node d'après son paquet : les
-deux s'installent côte à côte. Pour déplacer un workflow, remplacez `@rderet/n8n-nodes-format-template.formatTemplate`
-par `@mixtrio/n8n-nodes-format-template.formatTemplate` dans son JSON. Ses nodes gardent la typeVersion 5 ; le seul
-changement qu'ils voient est la résolution hors ligne des noms de pays.
+Sauvegardez le dossier des nodes. Depuis le dossier de téléchargement, exécutez ces commandes
+sous le compte de n8n (Linux, dossier utilisateur par défaut). Sous Docker, utilisez le volume
+persistant de n8n.
 
-Développé et testé avec n8n 2.x.
-
-## Démarrage rapide
-
-Ajoutez **Format Template** après le node qui produit vos données, puis une ligne par champ
-sous **Fields to Format** : le **Field Path** (`customer.phone` — le *nom* de la propriété,
-jamais sa valeur) et le **Type**.
-
-Avec quatre lignes — `customer.name` en casse titre, `customer.phone` en téléphone,
-`customer.country` en pays, `customer.address` en adresse postale :
-
-```json
-// entrée
-{ "customer": { "name": "jean-pierre DUPONT", "phone": "+33 3 20 00 00 00",
-                "country": "Royaume-Uni", "address": "8 bd du port amiens" } }
-
-// sortie
-{ "customer": { "name": "Jean-Pierre Dupont", "phone": "03 20 00 00 00",
-                "country": "GB", "address": ["8 BOULEVARD DU PORT", "80000 AMIENS"] },
-  "_format": { "status": "ok", "fields": [
-    { "path": "customer.name", "type": "textCase", "status": "ok" },
-    { "path": "customer.phone", "type": "phone", "status": "ok" },
-    { "path": "customer.country", "type": "country", "status": "ok" },
-    { "path": "customer.address", "type": "postalAddress", "status": "ok" } ] } }
+```bash
+set -e
+sha256sum -c SHA256SUMS
+set -- "$PWD"/*.tgz
+test "$#" -eq 1
+mkdir -p "$HOME/.n8n/nodes"
+cd "$HOME/.n8n/nodes"
+test -f package.json || echo '{"name":"installed-nodes","private":true}' > package.json
+npm install --offline --legacy-peer-deps --ignore-scripts --no-audit --no-fund "$1"
 ```
 
-Une adresse que la base ne peut pas confirmer reste intacte, et la trace dit pourquoi :
+Installez la même version sur le serveur principal et chaque worker, puis redémarrez n8n.
+Décompressez `examples.zip` pour importer les workflows. Pour revenir en arrière, restaurez
+le dossier sauvegardé sur chaque instance et redémarrez n8n.
 
-```json
-{ "customer": { "address": "1 rue de la Gare" },
-  "_format": { "status": "partial", "fields": [
-    { "path": "customer.address", "type": "postalAddress", "status": "failed",
-      "code": "FT_ADDRESS_AMBIGUOUS",
-      "message": "Several different addresses match the input within 0.05 of each other: add the postcode, the municipality or the house number." } ] } }
+## Essai hors ligne
+
+1. Importez [offline.json](examples/offline.json) dans n8n et cliquez sur **Execute**.
+2. Ouvrez **Format Template**. Dans **Fields to Format**, saisissez le chemin du champ, par exemple `customer.phone`, sans expression.
+3. Comparez **Input** et **Output** dans la vue **Schema**. Le premier contact contient désormais `Jean-Pierre Dupont`, `03 20 00 00 00` et `GB`.
+
+[![Données du contact, paramètres de Format Template et résultat dans n8n](docs/images/parameters.png)](docs/images/parameters.png)
+
+Dépliez `_format.fields`. La deuxième entrée donne le chemin `customer.phone`, le type `phone` et le statut `ok`, sans recopier le numéro.
+
+## Architecture interne
+
+Chaque contact est traité séparément. Le moteur conserve l’ordre des entrées, même si les
+vérifications d’adresse se terminent dans un ordre différent.
+
+```mermaid
+flowchart TD
+  A["n8n · FormatTemplate.node.ts"] -->|typeVersion 6| B["executeV6.ts · vérification des paramètres"]
+  B --> C["Moteur · 8 éléments en parallèle au maximum"]
+  C --> D["Traitements locaux<br/>Casse · Téléphone · Pays"]
+  C --> P["Adresse postale"]
+  P -->|Requête géographique| G["Adaptateur de géocodage<br/>Cache · reprises · limite de débit"]
+  G -->|HTTPS| I["IGN · Géoplateforme"]
+  I -->|Résultats| P
+  D --> T["Règles et diagnostics par champ"]
+  P --> T
+  T --> O["Sortie n8n dans l’ordre initial<br/>Données avec _format ou gestion des erreurs"]
 ```
 
-Des workflows prêts à importer sont dans [examples/](examples/).
+Seul le traitement postal peut appeler le service de géocodage.
+[Architecture détaillée](nodes/FormatTemplate/docs/ARCHITECTURE.md) · [Parcours d’un contact](docs/inside-format-template.md)
 
 ## En cas d'échec
 
@@ -96,6 +111,14 @@ le premier item quand le réglage est écrit en dur. Avec *Continue On Fail* / l
 de n8n, un item en échec sort sous la forme `{ error, details: { code, _format } }` — une adresse
 que le service n'a pas pu vérifier ne part jamais sur la sortie de succès. Tous les
 codes sont au [catalogue des diagnostics](nodes/FormatTemplate/docs/DIAGNOSTICS.md) (en anglais).
+
+### Orienter les erreurs
+
+Dans [error-output.json](examples/error-output.json), **On Field Error** fait échouer l’élément et la sortie d’erreur n8n est activée. Lors de cet essai isolé, le géocodeur était inaccessible. Les deux adresses ont donc suivi la branche **Error**.
+
+![Les deux adresses passent par la sortie d’erreur quand le géocodeur est inaccessible](docs/images/routing.png)
+
+Une indisponibilité du service laisse la validité de l’adresse inconnue. Examinez `details.code` avant de relancer la requête ou de demander une correction.
 
 ## Adresses postales : ce qui sort de votre instance
 
@@ -119,27 +142,7 @@ français.
 | [Migrer depuis la typeVersion 5](nodes/FormatTemplate/docs/MIGRATION-V5-V6.md) | ce qui change pour les workflows existants |
 | [Architecture](nodes/FormatTemplate/docs/ARCHITECTURE.md) · [Décisions](nodes/FormatTemplate/docs/adr/README.md) | comment le node est construit, et pourquoi |
 
-## Mise à jour depuis 0.1.x
-
-Les workflows enregistrés gardent la **typeVersion 5** et son comportement historique, figé par
-des tests de caractérisation : n8n ne migre jamais un node au chargement. Un seul changement les
-atteint : les noms de pays se résolvent de nouveau. La 0.1.x les cherchait sur une API externe
-qui ne répondait plus pour les noms complets ; la 1.0.0 emploie une table ISO 3166-1 embarquée,
-hors ligne. Les nouveaux nodes sont en **typeVersion 6** — décision par item, trace `_format`,
-adresse postale. Voir le [guide de migration](nodes/FormatTemplate/docs/MIGRATION-V5-V6.md).
-
-## Développement
-
-```bash
-npm ci
-npm test        # tests unitaires, moteur, architecture et documentation
-npm run lint    # n8n-node lint, mode strict
-npm run build
-```
-
-Les contributions sont bienvenues — voir [CONTRIBUTING.md](CONTRIBUTING.md). L'architecture,
-et la façon d'ajouter une transformation, sont décrites dans
-[ARCHITECTURE.md](nodes/FormatTemplate/docs/ARCHITECTURE.md).
+[Contribuer au projet](CONTRIBUTING.md)
 
 ## Licence et crédits
 

@@ -1,11 +1,12 @@
 # Migrating a node from typeVersion 5 to typeVersion 6
 
-> **Nothing is migrated automatically.** A workflow saved with typeVersion 5 keeps its
-> behaviour, defects included ([ADR-0004](adr/0004-no-retroactive-change.md)). Moving a
-> node to typeVersion 6 is a **manual** step, and it changes some output values: this
-> guide says which ones.
+> [!WARNING]
+> The 1.0.1 package supports only typeVersion 6. Version 1.0.0 supported both versions.
+> Keep your existing installation until you have migrated and tested copies of all v5 workflows.
 
-New nodes added from the editor use typeVersion 6.
+Export a backup of each workflow. In a separate n8n instance, recreate the affected steps
+with Format Template v6, review the rules below and compare results before switching over.
+Changing only the JSON version number can change output values and error handling.
 
 ## 1. What changes
 
@@ -106,6 +107,5 @@ tagged, with `throw` it goes to the error output.
 
 ## 4. Rolling back
 
-A node in typeVersion 5 is untouched by an upgrade. Going back to an earlier package is
-enough **as long as no node was moved to typeVersion 6**; afterwards, a typeVersion 6 node
-on an older package is a node n8n does not know.
+Restore the previous installation and the matching workflow backups together.
+Restart every n8n process before resuming execution.

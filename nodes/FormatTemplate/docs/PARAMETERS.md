@@ -10,13 +10,12 @@ parameters are node-level.
 
 | Parameter | Type / default | typeVersions | Effect | Proven by |
 |---|---|---|---|---|
-| `fieldPath` | string / `''` | 5, 6 | Path of the field to rewrite, in dot notation. typeVersion 6 also accepts array indices (`items[0].phone`) and refuses `__proto__`, `constructor`, `prototype` at any depth. An invalid path is a configuration error: the node fails. A field dragged from the input panel is written as its path (`client.phone`), not as an expression. | `field-path.test.ts` (FP-01), `format-template-node.test.ts` (FTN-02), `description.test.ts` (DESC-03) |
-| `type` | options / `''` | 5, 6 | The transformation: `phone`, `textCase` or `country`; `postalAddress` in typeVersion 6. An unknown type fails the node before the loop (typeVersion 6). | `format-template-node.test.ts` (FTN-01), `architecture.test.ts` (AR-06) |
-| `pattern` | options / `{0:+33 (0) # ## ## ## ##}` | **5 only** | typeVersion 5 phone mask: `#` **and** `0` consume a digit, no capacity check, an unserved slot goes out as a literal. Frozen. | `format-legacy-characterization.test.ts` (LEG-FT) |
+| `fieldPath` | string / `''` | 6 | Path of the field to rewrite, in dot notation. typeVersion 6 also accepts array indices (`items[0].phone`) and refuses `__proto__`, `constructor`, `prototype` at any depth. An invalid path is a configuration error: the node fails. A field dragged from the input panel is written as its path (`client.phone`), not as an expression. | `field-path.test.ts` (FP-01), `format-template-node.test.ts` (FTN-02), `description.test.ts` (DESC-03) |
+| `type` | options / `''` | 6 | The transformation: `phone`, `textCase` or `country`; `postalAddress` in typeVersion 6. An unknown type fails the node before the loop (typeVersion 6). | `format-template-node.test.ts` (FTN-01), `architecture.test.ts` (AR-06) |
 | `phoneOutput` | options / `national` | **6 only** | Output shape: `national`, `international`, `e164` or `mask`; independent of how the input is written. `national` and `international` use the grouping of the number's own country. | `phone-format.test.ts` (PH-02), `phone-plans.test.ts` (PH-06) |
 | `defaultCountry` | options / `FR` | **6 only** | Numbering plan used to read a national input: any of the 245 countries of the generated table. An input starting with `+` or `00` ignores it. A code outside the table yields `FT_PHONE_PLAN_UNSUPPORTED` and leaves the value untouched. | `phone-format.test.ts` (PH-02), `phone-plans.test.ts` (PH-06, PH-08) |
 | `phoneMask` | options / `0# ## ## ## ##` | **6 only** | Output mask when `phoneOutput` is `mask`. Only `#` is a digit slot, `\#` is a literal `#`; the slots take the national significant number, so a mask fits one length only. An empty mask, a mask without slot, or a typeVersion 5 `{0:…}` mask fails the node (`FT_PHONE_MASK_INVALID`). | `phone-format.test.ts` (PH-03), `phone-plans.test.ts` (PH-08) |
-| `textCase` | options / `uppercase` | 5, 6 | `uppercase`, `lowercase`, `capitalize` (first character of the string, rest lowercase); `titleCase` in typeVersion 6 only — a node left in 5 refuses it explicitly. | `text-case.test.ts` (TC-01, TC-02, TC-03), `format-template-node.test.ts` (FTN-06) |
+| `textCase` | options / `uppercase` | 6 | `uppercase`, `lowercase`, `capitalize` (first character of the string, rest lowercase); `titleCase` in typeVersion 6 only. | `text-case.test.ts` (TC-01, TC-02, TC-03), `format-template-node.test.ts` (FTN-06) |
 | `locale` | string / `fr-FR` | **6 only** | Locale of the case changes; typeVersion 5 hard-codes `fr-FR`. | `text-case.test.ts` (TC-04) |
 | `onUnknown` | options / `error` | **6 only** | Country the table cannot resolve: `error` (the transformation fails; the item then follows `onFieldError`), `keep` (value kept, tagged as a warning), `empty` (field emptied, tagged as a warning). | `country-resolve.test.ts` (CO-02) |
 | `acceptUnknownAlpha2` | boolean / `false` | **6 only** | Lets a two-letter code absent from ISO 3166-1 through, in uppercase, with a warning — the silent typeVersion 5 behaviour, made explicit. | `country-resolve.test.ts` (CO-02) |
@@ -55,6 +54,3 @@ A configuration error fails the node, `continueOnFail()` included — and with *
 Continue*, n8n then passes the input items through unchanged
 ([ADR-0015](adr/0015-network-behind-one-adapter.md)). See
 [ADR-0011](adr/0011-error-output-item-shape.md).
-
-typeVersion 5 never reads `continueOnFail()`: with *On Error: Continue*, n8n copies the
-**input** items, unnormalized, to the success output.

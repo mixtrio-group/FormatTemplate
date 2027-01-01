@@ -11,7 +11,6 @@
 
 import { FT_CODES } from '../kernel/diagnostics';
 import { formatTextCase, toTitleCase } from '../transforms/textCase/format';
-import { formatTextCaseV5 } from '../v5/legacyTransforms';
 
 describe('TC-01 — the four modes', () => {
 	it.each([
@@ -59,19 +58,15 @@ describe('TC-02 — `titleCase` acceptance criterion', () => {
 	});
 });
 
-describe('TC-03 — `capitalize` returns exactly what v5 returns (ADR-0004)', () => {
+describe('TC-03 — stable capitalization', () => {
 	it.each([
-		'STUDIO BELLEVILLE',
-		'ÉLISE DURAND',
-		'SARL DUPONT ET FILS',
-		'jean-pierre',
-		'é',
-	])('"%s"', (input) => {
-		// Act
-		const v6 = formatTextCase(input, { textCase: 'capitalize' });
-
-		// Assert
-		expect(v6.value).toBe(formatTextCaseV5(input, 'capitalize'));
+		['STUDIO BELLEVILLE', 'Studio belleville'],
+		['ÉLISE DURAND', 'Élise durand'],
+		['SARL DUPONT ET FILS', 'Sarl dupont et fils'],
+		['jean-pierre', 'Jean-pierre'],
+		['é', 'É'],
+	])('"%s"', (input, expected) => {
+		expect(formatTextCase(input, { textCase: 'capitalize' }).value).toBe(expected);
 	});
 });
 

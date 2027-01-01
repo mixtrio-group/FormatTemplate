@@ -6,8 +6,7 @@
  *
  * @description
  * Declared without the condition on `type`, which `scopeToTransform` adds. The
- * `@version` condition stays here: `pattern` only exists in typeVersion 5, the
- * three others only in typeVersion 6.
+ * field options apply to version 6.
  */
 
 import type { INodeProperties } from 'n8n-workflow';
@@ -16,34 +15,6 @@ import { PHONE_COUNTRY_OPTIONS } from './numberingPlans';
 
 /** Parameters of a `phone` row, in display order. */
 export const PHONE_PROPERTIES: readonly INodeProperties[] = [
-	// --- Phone, typeVersion 5 -----------------------------------------------
-	{
-		displayName: 'Pattern',
-		name: 'pattern',
-		type: 'options',
-		default: '{0:+33 (0) # ## ## ## ##}',
-		displayOptions: { show: { '@version': [5] } },
-		description:
-			'Mask of typeVersion 5. Caution: in this version "0" consumes a digit, and the number of digits is not checked — see the node documentation.',
-		typeOptions: {
-			allowCustomValues: true,
-		},
-		options: [
-			{
-				name: '+33 (0) # ## ## ## ## (FR International, National Input Only)',
-				value: '{0:+33 (0) # ## ## ## ##}',
-			},
-			{
-				name: '0# ## ## ## ## (FR National)',
-				value: '{0:0# ## ## ## ##}',
-			},
-			{
-				name: '(###) ###-#### (US)',
-				value: '{0:(###) ###-####}',
-			},
-		],
-	},
-
 	// --- Phone, typeVersion 6 -----------------------------------------------
 	{
 		displayName: 'Output Format',

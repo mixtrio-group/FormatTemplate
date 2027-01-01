@@ -5,7 +5,7 @@
 
 ## Context
 
-The node is published on its own (a public MIT repository and npm package) and must be
+The node has its own MIT-licensed GitHub repository and must be
 easy to extend: a postal-address transformation backed by a web service is the next one.
 
 An earlier version advertised an "auto-discovery" registry that scanned a handlers folder.
