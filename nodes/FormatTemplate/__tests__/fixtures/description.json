@@ -9,7 +9,6 @@
 		"transform"
 	],
 	"version": [
-		5,
 		6
 	],
 	"defaultVersion": 6,
@@ -78,40 +77,6 @@
 									"name": "Postal Address (France)",
 									"value": "postalAddress",
 									"description": "Verify a French address against the national address base and write it to the postal standard (NF Z10-011)"
-								}
-							]
-						},
-						{
-							"displayName": "Pattern",
-							"name": "pattern",
-							"type": "options",
-							"default": "{0:+33 (0) # ## ## ## ##}",
-							"displayOptions": {
-								"show": {
-									"type": [
-										"phone"
-									],
-									"@version": [
-										5
-									]
-								}
-							},
-							"description": "Mask of typeVersion 5. Caution: in this version \"0\" consumes a digit, and the number of digits is not checked — see the node documentation.",
-							"typeOptions": {
-								"allowCustomValues": true
-							},
-							"options": [
-								{
-									"name": "+33 (0) # ## ## ## ## (FR International, National Input Only)",
-									"value": "{0:+33 (0) # ## ## ## ##}"
-								},
-								{
-									"name": "0# ## ## ## ## (FR National)",
-									"value": "{0:0# ## ## ## ##}"
-								},
-								{
-									"name": "(###) ###-#### (US)",
-									"value": "{0:(###) ###-####}"
 								}
 							]
 						},

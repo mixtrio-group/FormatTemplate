@@ -114,7 +114,7 @@ const SHIPPED = ALL.filter(
 	(source) => !source.file.startsWith('__tests__/') && !source.file.startsWith('scripts/'),
 );
 /** Pure layers: no dependency on the n8n runtime. */
-const PURE_LAYERS = ['kernel/', 'engine/', 'ports/', 'transforms/', 'v5/legacyTransforms.ts'];
+const PURE_LAYERS = ['kernel/', 'engine/', 'ports/', 'transforms/'];
 /** The only place allowed to open a connection (ADR-0015). */
 const NETWORK_ADAPTERS = ['adapters/n8n/'];
 /** The only package shipped code may import: zero runtime dependencies. */
@@ -228,7 +228,6 @@ describe('AR — folder architecture', () => {
 			['ports/', ['ports/']],
 			['transforms/', ['kernel/', 'ports/', 'transforms/']],
 			['adapters/', ['ports/', 'adapters/']],
-			['v5/', ['v5/', 'transforms/country/countryCodes']],
 		];
 
 		// Act

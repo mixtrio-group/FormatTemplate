@@ -434,28 +434,33 @@ describe('FTN-05 — item pairing', () => {
 	});
 });
 
-describe('FTN-06 — both typeVersions coexist', () => {
-	it('exposes both versions under the same public type', () => {
-		// Assert
+describe('FTN-06 — version boundary', () => {
+	it('exposes only typeVersion 6', () => {
 		expect(node.description.name).toBe('formatTemplate');
-		expect(node.description.version).toEqual([5, 6]);
-		expect((node.description as { defaultVersion?: number }).defaultVersion).toBe(6);
+		expect(node.description.version).toEqual([6]);
+		expect(node.description.defaultVersion).toBe(6);
 	});
 
-	it('a node left on typeVersion 5 rejects `titleCase` instead of doing nothing', async () => {
-		// Arrange
+	it('rejects a saved v5 node before processing input', async () => {
 		const { context } = createMockExecute({
-			nodeParameters: {
-				fieldsToFormat: {
-					field: [{ fieldPath: 'name', type: 'textCase', textCase: 'titleCase' }],
-				},
-			},
-			inputData: [{ json: { name: 'sarl dupont' } }],
+			nodeParameters: { fieldsToFormat: { field: [{ fieldPath: 'country', type: 'country' }] } },
+			inputData: [{ json: { country: 'France' } }],
 			typeVersion: 5,
 		});
+		await expect(node.execute.call(context)).rejects.toThrow('requires typeVersion 6');
+	});
 
-		// Act & Assert
-		await expect(node.execute.call(context)).rejects.toThrow('typeVersion 6');
+	it('normalizes the sample contact offline', async () => {
+		const [item] = await runV6({
+			fields: [
+				{ fieldPath: 'customer.name', type: 'textCase', textCase: 'titleCase' },
+				{ fieldPath: 'customer.phone', type: 'phone' },
+				{ fieldPath: 'customer.country', type: 'country' },
+			],
+			items: [{ json: { customer: { name: 'jean-pierre DUPONT', phone: '+33 3 20 00 00 00', country: 'Royaume-Uni' } } }],
+		});
+		expect(item.json.customer).toEqual({ name: 'Jean-Pierre Dupont', phone: '03 20 00 00 00', country: 'GB' });
+		expect(trace(item)?.status).toBe('ok');
 	});
 
 	it('binary data passes through v6', async () => {

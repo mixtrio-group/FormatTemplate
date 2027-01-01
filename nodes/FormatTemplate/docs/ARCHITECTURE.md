@@ -10,9 +10,8 @@ of each choice is in the [decision records](adr/README.md); the parameters are i
 ```mermaid
 flowchart LR
   subgraph n8n["n8n runtime"]
-    NODE["FormatTemplate.node.ts<br/>description + version routing"]
+    NODE["FormatTemplate.node.ts<br/>description + version check"]
     V6["executeV6.ts<br/>n8n adapter"]
-    V5["v5/<br/>typeVersion 5 — frozen"]
   end
   subgraph pure["Pure core — no runtime n8n import"]
     ENGINE["engine/<br/>precheck · processItem · policies · trace · pool"]
@@ -21,15 +20,14 @@ flowchart LR
     PORTS["ports/<br/>HttpClient · Geocoder · TransformContext"]
   end
   ADAPTERS["adapters/<br/>Géoplateforme · resilience · n8n HTTP"]
-  NODE -->|typeVersion ≥ 6| V6
-  NODE -->|typeVersion 5| V5
+  NODE -->|typeVersion 6| V6
   V6 --> ENGINE
   V6 -->|builds the context| ADAPTERS
+  ENGINE -->|injected modules| TRANSFORMS
   ENGINE --> KERNEL
   TRANSFORMS --> KERNEL
   TRANSFORMS --> PORTS
   ADAPTERS -. implement .-> PORTS
-  V5 -.->|country table only| TRANSFORMS
 ```
 
 The engine calls the transformations through the module list it is given; it imports
@@ -44,7 +42,6 @@ neither them nor the ports. Only the composition roots — `FormatTemplate.node.
 | `ports/` | Interfaces a transformation needs from the outside world — `HttpClient`, `Geocoder`, `TransformContext` — and their typed failures; no implementation | nothing |
 | `adapters/` | Implementations of the ports: the Géoplateforme geocoder, the resilience decorators, the HTTP client on n8n's helper — the **only** network access point ([ADR-0015](adr/0015-network-behind-one-adapter.md)) | `ports/` |
 | `executeV6.ts` | The n8n adapter: reads parameters, builds the services of the execution, hands items to the engine, writes n8n output | everything above, `n8n-workflow` |
-| `v5/` | typeVersion 5, frozen by characterization tests ([ADR-0004](adr/0004-no-retroactive-change.md)) | the country table |
 
 `n8n-workflow` is imported **as a type only** in the pure layers (`kernel/`, `engine/`,
 `ports/`, `transforms/`): the type declarations are erased at compile time, so those
@@ -137,9 +134,6 @@ FormatTemplate/
 │   │   └── cache.ts            cache of one execution, requests in flight shared
 │   └── n8n/
 │       └── httpClient.ts       HttpClient on helpers.httpRequest — the network access point
-├── v5/
-│   ├── executeLegacy.ts        typeVersion 5 loop — frozen
-│   └── legacyTransforms.ts     typeVersion 5 transformations — frozen
 ├── scripts/                    development only, neither compiled nor shipped
 │   ├── gen_country_table.js    regenerates the country table
 │   ├── gen_phone_plans.js      regenerates the numbering plans from pinned libphonenumber metadata
@@ -281,7 +275,7 @@ the same commit: its diff is the review of the interface.
 | Rule | Test |
 |---|---|
 | The pure layers import `n8n-workflow` as a type only | AR-01 |
-| Only `adapters/n8n/` may open a network connection | AR-02 (and CO-04: the country slice and typeVersion 5 stay offline) |
+| Only `adapters/n8n/` may open a network connection | AR-02 (and CO-04: the country slice stays offline) |
 | Each layer imports only the layers it may: the kernel and the engine know no port, an adapter knows only the ports | AR-10 |
 | No import leaves the folder, tests included | AR-03 |
 | Shipped code imports no package other than `n8n-workflow` | AR-03 |
@@ -336,7 +330,6 @@ they follow `onServiceError` ([ADR-0015](adr/0015-network-behind-one-adapter.md)
 |---|---|---|
 | Pure functions | each transform, field paths | direct calls, no n8n context |
 | Engine through the node | policies, `continueOnFail`, `pairedItem`, trace, error item | the node's `execute` on a minimal simulated n8n context (`__tests__/helpers/mockExecute.ts`) |
-| typeVersion 5 | its exact historical behaviour | characterization tests, values measured on a real instance |
 | Architecture | the rules above | source reading |
 | Interface | the description | frozen fixture |
 | Postal-address verdict | 55 real inputs and the verdict a human gives | geocoder answers recorded once (`scripts/record-ban-fixtures.js`), replayed offline; thresholds swept over the corpus ([ADR-0013](adr/0013-address-verdict-confronts-the-answer.md)) |

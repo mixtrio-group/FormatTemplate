@@ -3,8 +3,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches:
-      - main
+    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
@@ -12,30 +12,35 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
 
-      - name: Use Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-          cache: npm
+          package-manager-cache: false
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Check release tag and source
+        if: github.ref_type == 'tag'
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+          git merge-base --is-ancestor HEAD origin/main
 
-      - name: Run lint
-        run: npm run lint
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run lint
+      - run: npm test -- --runInBand
+      - run: npm run build
+      - name: Pack and test in an offline n8n instance
+        run: bash .github/check-package.sh
 
-      - name: Run tests
-        run: npm test
-
-      - name: Run build
-        run: npm run build
-
-      - name: Check the declared nodes were built
-        run: node -e "const p = require('./package.json'); const fs = require('fs'); const missing = p.n8n.nodes.filter((f) => !fs.existsSync(f)); if (missing.length) { console.error('declared but not built:', missing); process.exit(1); }"
-
-      - name: Check the package has no runtime dependency
-        run: node -e "const p = require('./package.json'); if (p.dependencies && Object.keys(p.dependencies).length) { console.error('package.json declares dependencies:', p.dependencies); process.exit(1); }"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref_type == 'tag'
+        with:
+          name: distribution
+          path: out/
+          if-no-files-found: error
+          retention-days: 7

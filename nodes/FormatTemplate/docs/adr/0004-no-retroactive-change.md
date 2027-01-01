@@ -1,6 +1,8 @@
 # ADR-0004 — No retroactive change: saved workflows are never migrated
 
-- **Status:** Accepted
+> **Historical decision.** This describes version 1.0.0. Starting with 1.0.1, the package supports only typeVersion 6. [Migration guide](../MIGRATION-V5-V6.md)
+
+- **Status:** Superseded for typeVersion 5
 - **Date:** 2026-09-16
 
 ## Context

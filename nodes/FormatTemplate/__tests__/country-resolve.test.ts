@@ -1,6 +1,6 @@
 /* eslint-disable @n8n/community-nodes/no-restricted-imports, @n8n/community-nodes/no-restricted-globals -- tests read the sources and fixtures from disk; they are never compiled into the package */
 /**
- * `country` transform — v6 truth table and v5 non-regression
+ * `country` transform — v6 truth table and offline checks
  *
  * @module FormatTemplate/__tests__/country-resolve
  *
@@ -20,7 +20,6 @@ import * as path from 'path';
 
 import { FT_CODES } from '../kernel/diagnostics';
 import { formatCountry } from '../transforms/country/format';
-import { resolveCountryV5 } from '../v5/legacyTransforms';
 import { COUNTRY_NAME_TO_ISO2, ISO2_CODES, normalizeCountryKey } from '../transforms/country/countryCodes';
 
 /** Shortcut: the value returned by v6, or `undefined`. */
@@ -145,25 +144,6 @@ describe('CO-02 — `onUnknown` × `acceptUnknownAlpha2` truth table (ADR-0003)'
 	});
 });
 
-describe('CO-03 — v5 keeps its three intertwined policies (ADR-0004)', () => {
-	it.each([
-		['France', 'FR'],
-		['fr', 'FR'],
-		['ZZ', 'ZZ'],
-		['', ''],
-	])('"%s" stays "%s" in v5', (input, expected) => {
-		// Act
-		const result = resolveCountryV5(input);
-
-		// Assert
-		expect(result).toEqual({ resolved: true, value: expected });
-	});
-
-	it('"Bretagne" still fails in v5', () => {
-		expect(resolveCountryV5('Bretagne')).toEqual({ resolved: false });
-	});
-});
-
 describe('CO-04 — the table stays offline (historical guard of ADR-0009)', () => {
 	it('no network call in the country slice', () => {
 		// Arrange — the check runs on the files, not on a context spy: it also covers
@@ -171,7 +151,7 @@ describe('CO-04 — the table stays offline (historical guard of ADR-0009)', () 
 		// whole folder; since the postal-address transformation, the folder has one
 		// legitimate network access point (`adapters/n8n/`), and AR-02 keeps every other
 		// file away from the network. This test keeps its original promise: the country
-		// table — and the typeVersion 5 code that reads it — never go online.
+		// table and country resolver never go online.
 		const root = path.join(__dirname, '..');
 		const sources: string[] = [];
 		const walk = (dir: string) => {
@@ -182,7 +162,6 @@ describe('CO-04 — the table stays offline (historical guard of ADR-0009)', () 
 			}
 		};
 		walk(path.join(root, 'transforms', 'country'));
-		walk(path.join(root, 'v5'));
 
 		// Act
 		const offenders = sources.filter((file) =>
@@ -192,7 +171,9 @@ describe('CO-04 — the table stays offline (historical guard of ADR-0009)', () 
 		);
 
 		// Assert
-		expect(sources.length).toBeGreaterThan(5);
+		expect(sources.map((file) => path.basename(file))).toEqual(
+			expect.arrayContaining(['countryCodes.ts', 'format.ts', 'module.ts', 'properties.ts']),
+		);
 		expect(offenders).toEqual([]);
 	});
 });

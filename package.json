@@ -1,6 +1,6 @@
 {
 	"name": "@mixtrio/n8n-nodes-format-template",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "n8n node that normalizes fields in place: phone numbers, text case, ISO country codes, and French postal addresses checked against the national address base.",
 	"keywords": [
 		"n8n-community-node-package",
@@ -15,9 +15,9 @@
 		"france"
 	],
 	"license": "MIT",
-	"homepage": "https://github.com/rldet9/FormatTemplate#readme",
+	"homepage": "https://github.com/mixtrio-group/FormatTemplate#readme",
 	"bugs": {
-		"url": "https://github.com/rldet9/FormatTemplate/issues"
+		"url": "https://github.com/mixtrio-group/FormatTemplate/issues"
 	},
 	"author": {
 		"name": "Raphael Deret",
@@ -25,7 +25,7 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/rldet9/FormatTemplate.git"
+		"url": "https://github.com/mixtrio-group/FormatTemplate.git"
 	},
 	"engines": {
 		"node": ">=20.15"
@@ -40,7 +40,7 @@
 		"prepublishOnly": "n8n-node prerelease"
 	},
 	"files": [
-		"dist",
+		"dist/nodes/FormatTemplate",
 		"NOTICE",
 		"LICENSES"
 	],
